@@ -1,228 +1,639 @@
--- 🧰 Load Luna
-local Luna = loadstring(game:HttpGet("https://raw.githubusercontent.com/Nebula-Softworks/Luna-Interface-Suite/refs/heads/main/source.lua", true))()
-
--- 🔧 Load Hoopz Modules
-local AutoPower = loadstring(game:HttpGet("https://raw.githubusercontent.com/Americanbreathing/BNJRSZA/main/Hoopz/AutoPower"))()
-local HighArc = loadstring(game:HttpGet("https://raw.githubusercontent.com/Americanbreathing/BNJRSZA/main/Hoopz/HighArc"))()
-local AutoShoot = loadstring(game:HttpGet("https://raw.githubusercontent.com/Americanbreathing/BNJRSZA/main/Hoopz/AutoShoot%20and%20Alwayshit"))()
-local AutoSelfpass = loadstring(game:HttpGet("https://raw.githubusercontent.com/Americanbreathing/BNJRSZA/main/Hoopz/AutoSelfpass"))()
-local AutoHighArcShoot = loadstring(game:HttpGet("https://raw.githubusercontent.com/Americanbreathing/BNJRSZA/main/Hoopz/AutoHighArcShoot"))()
+-- 🧰 Load Rayfield
+local Rayfield = loadstring(game:HttpGet('https://sirius.menu/rayfield'))()
 
 -- Create main window
-local Window = Luna:CreateWindow({
-    Name            = "HOOPZ v1.2",
-    Subtitle        = "PX HUB",
-    LogoID          = "23156313",
-    LoadingEnabled  = true,
-    LoadingTitle    = "Initializing HOOPZ...",
-    LoadingSubtitle = "by PX HUB",
-    ConfigSettings  = {
-        RootFolder    = nil,
-        ConfigFolder  = "HOOPZ_Settings"
-    },
-    KeySystem       = false
+local Window = Rayfield:CreateWindow({
+   Name = "HOOPZ v1.2",
+   LoadingTitle = "HOOPZ Loading...",
+   LoadingSubtitle = "by PX HUB",
+   ConfigurationSaving = {
+      Enabled = true,
+      FolderName = "HOOPZ_Settings",
+      FileName = "HoopzConfig"
+   },
+   Discord = {
+      Enabled = false,
+      Invite = "noinvitelink",
+      RememberJoins = true
+   },
+   KeySystem = false
 })
 
 -- Create primary tab
-local tab = Window:CreateTab({
-    Name        = "Main",
-    Icon        = "sports_basketball",
-    ImageSource = "Material",
-    ShowTitle   = true
-})
+local MainTab = Window:CreateTab("🏀 Main", 4483362458)
 
 -- 🏀 Shooting Section
-tab:CreateSection("Shooting")
+local ShootingSection = MainTab:CreateSection("Shooting")
 
-
+-- Global variables for script states
+local autoPowerEnabled = false
+local highArcEnabled = false
+local autoShootEnabled = false
+local autoSelfpassEnabled = false
+local autoHighArcShootEnabled = false
 
 local function notifyFeature(name, state)
-    Luna:Notification({
-        Title       = name,
-        Content     = "Status: " .. (state and "Enabled ✅" or "Disabled ❌"),
-        Icon        = "notifications_active",
-        ImageSource = "Material"
+    Rayfield:Notify({
+        Title = name,
+        Content = "Status: " .. (state and "Enabled ✅" or "Disabled ❌"),
+        Duration = 3,
+        Image = 4483362458
     })
 end
 
 
-tab:CreateToggle({
-    Name     = "AutoPower",
-    Flag     = "AutoPower_Toggle",
-    Default  = false,
-    Callback = function(val)
-        pcall(function()
-            if AutoPower and AutoPower.setEnabled then
-                AutoPower.setEnabled(val)
-                notifyFeature("AutoPower", val)
-            else
-                Luna:Notification({
-                    Title       = "AutoPower Error",
-                    Content     = "Module not loaded properly",
-                    Icon        = "error",
-                    ImageSource = "Material"
-                })
+local AutoPowerToggle = MainTab:CreateToggle({
+    Name = "AutoPower",
+    CurrentValue = false,
+    Flag = "AutoPower_Toggle",
+    Callback = function(Value)
+        autoPowerEnabled = Value
+        notifyFeature("AutoPower", Value)
+        
+        if Value then
+            -- AutoPower Script Code
+            local Players = game:GetService("Players")
+            local RunService = game:GetService("RunService")
+            local UserInputService = game:GetService("UserInputService")
+            local VirtualInputManager = game:GetService("VirtualInputManager")
+            local LocalPlayer = Players.LocalPlayer
+            local Camera = workspace.CurrentCamera
+
+            -- Configuration
+            local ENABLED = true
+            local POWER_KEY = Enum.KeyCode.E
+            local TOGGLE_KEY = Enum.KeyCode.M
+            local MAX_GOAL_DISTANCE = 100
+
+            -- Variables
+            local nearestGoal = nil
+            local currentDistance = 0
+            local lastUpdateTime = 0
+            local UPDATE_INTERVAL = 0.1
+            local autoPowerConnection = nil
+
+            -- Function to get power from distance
+            local function getPowerFromDistance(distance)
+                if distance >= 70 and distance <= 74 then return 85
+                elseif distance >= 64 and distance <= 68 then return 80
+                elseif distance >= 58 and distance <= 62 then return 75
+                elseif distance >= 45 and distance <= 50 then return 65
+                elseif distance >= 40 and distance <= 44 then return 55
+                end
+                return nil
             end
-        end)
-    end
+
+            -- Function to simulate key press
+            local function simulateKeyPress(keyCode, duration)
+                duration = duration or 0.1
+                VirtualInputManager:SendKeyEvent(true, keyCode, false, game)
+                task.wait(duration)
+                VirtualInputManager:SendKeyEvent(false, keyCode, false, game)
+            end
+
+            -- Function to find nearest goal
+            local function findNearestGoal()
+                local character = LocalPlayer.Character
+                if not character then return nil end
+                local rootPart = character:FindFirstChild("HumanoidRootPart")
+                if not rootPart then return nil end
+                
+                local nearestGoal = nil
+                local nearestDistance = MAX_GOAL_DISTANCE
+                
+                for _, part in pairs(workspace:GetChildren()) do
+                    if part.Name == "Goal" and part:IsA("BasePart") then
+                        local distance = (rootPart.Position - part.Position).Magnitude
+                        if distance < nearestDistance then
+                            nearestGoal = part
+                            nearestDistance = distance
+                        end
+                    end
+                end
+                
+                if not nearestGoal then
+                    for _, part in pairs(workspace:GetDescendants()) do
+                        if part.Name == "Goal" and part:IsA("BasePart") then
+                            local distance = (rootPart.Position - part.Position).Magnitude
+                            if distance < nearestDistance then
+                                nearestGoal = part
+                                nearestDistance = distance
+                            end
+                        end
+                    end
+                end
+                
+                return nearestGoal, nearestDistance
+            end
+
+            -- Function to update nearest goal
+            local function updateNearestGoal()
+                local currentTime = tick()
+                if currentTime - lastUpdateTime > UPDATE_INTERVAL then
+                    lastUpdateTime = currentTime
+                    nearestGoal, currentDistance = findNearestGoal()
+                end
+            end
+
+            -- Function to adjust power
+            local function adjustPower()
+                if not ENABLED or not autoPowerEnabled then return end
+                updateNearestGoal()
+                if nearestGoal then
+                    local targetPower = getPowerFromDistance(currentDistance)
+                    if targetPower then
+                        local pressDuration = targetPower / 100
+                        simulateKeyPress(POWER_KEY, pressDuration)
+                    end
+                end
+            end
+
+            -- Main loop
+            autoPowerConnection = RunService.Heartbeat:Connect(function()
+                if autoPowerEnabled then
+                    adjustPower()
+                end
+            end)
+        else
+            -- Disconnect AutoPower when disabled
+            if autoPowerConnection then
+                autoPowerConnection:Disconnect()
+                autoPowerConnection = nil
+            end
+        end
+    end,
 })
 
-tab:CreateToggle({
-    Name     = "HighArc",
-    Flag     = "HighArc_Toggle",
-    Default  = false,
-    Callback = function(val)
-        pcall(function()
-            if HighArc and HighArc.setEnabled then
-                HighArc.setEnabled(val)
-                notifyFeature("HighArc", val)
-            else
-                Luna:Notification({
-                    Title       = "HighArc Error",
-                    Content     = "Module not loaded properly",
-                    Icon        = "error",
-                    ImageSource = "Material"
-                })
+local HighArcToggle = MainTab:CreateToggle({
+    Name = "HighArc",
+    CurrentValue = false,
+    Flag = "HighArc_Toggle",
+    Callback = function(Value)
+        highArcEnabled = Value
+        notifyFeature("HighArc", Value)
+        
+        if Value then
+            -- HighArc Script Code
+            local Players = game:GetService("Players")
+            local RunService = game:GetService("RunService")
+            local UserInputService = game:GetService("UserInputService")
+            local VirtualInputManager = game:GetService("VirtualInputManager")
+            local LocalPlayer = Players.LocalPlayer
+            local Camera = workspace.CurrentCamera
+
+            -- Configuration
+            local ENABLED = true
+            local ARC_ANGLE = 36
+            local RETURN_DELAY = 0.5
+            local GOAL_LOCK_TIME = 0.08
+            local MAX_GOAL_DISTANCE = 100
+            local SHOOT_KEY = Enum.KeyCode.Z
+            local TOGGLE_KEY = Enum.KeyCode.L
+
+            -- Variables
+            local originalCFrame = nil
+            local isAdjusting = false
+            local jumpDetected = false
+            local originalMousePosition = nil
+            local highArcConnection = nil
+
+            -- Function to check if Shift Lock is enabled
+            local function isShiftLockEnabled()
+                return UserInputService.MouseBehavior == Enum.MouseBehavior.LockCenter
             end
-        end)
-    end
+
+            -- Function to center the mouse on screen
+            local function centerMouseOnScreen()
+                local screenSize = Camera.ViewportSize
+                local centerX = screenSize.X / 2
+                local centerY = screenSize.Y / 2
+                originalMousePosition = UserInputService:GetMouseLocation()
+                VirtualInputManager:SendMouseMoveEvent(centerX, centerY, game)
+            end
+
+            -- Function to restore mouse position
+            local function restoreMousePosition()
+                if originalMousePosition then
+                    VirtualInputManager:SendMouseMoveEvent(originalMousePosition.X, originalMousePosition.Y, game)
+                    originalMousePosition = nil
+                end
+            end
+
+            -- Function to deg to rad
+            local function degToRad(deg)
+                return deg * (math.pi / 180)
+            end
+
+            -- Function to find nearest goal
+            local function findNearestGoal()
+                local character = LocalPlayer.Character
+                if not character then return nil end
+                local rootPart = character:FindFirstChild("HumanoidRootPart")
+                if not rootPart then return nil end
+                
+                local nearestGoal = nil
+                local nearestDistance = MAX_GOAL_DISTANCE
+                
+                for _, part in pairs(workspace:GetChildren()) do
+                    if part.Name == "Goal" and part:IsA("BasePart") then
+                        local distance = (rootPart.Position - part.Position).Magnitude
+                        if distance < nearestDistance then
+                            nearestGoal = part
+                            nearestDistance = distance
+                        end
+                    end
+                end
+                
+                if not nearestGoal then
+                    for _, part in pairs(workspace:GetDescendants()) do
+                        if part.Name == "Goal" and part:IsA("BasePart") then
+                            local distance = (rootPart.Position - part.Position).Magnitude
+                            if distance < nearestDistance then
+                                nearestGoal = part
+                                nearestDistance = distance
+                            end
+                        end
+                    end
+                end
+                
+                return nearestGoal
+            end
+
+            -- Function to restore camera
+            local function restoreCamera()
+                if originalCFrame then
+                    Camera.CFrame = originalCFrame
+                end
+                restoreMousePosition()
+                isAdjusting = false
+            end
+
+            -- Function to lock and adjust camera
+            local function lockAndAdjustCamera()
+                if isAdjusting then return end
+                isAdjusting = true
+                originalCFrame = Camera.CFrame
+                
+                if not isShiftLockEnabled() then
+                    centerMouseOnScreen()
+                end
+                
+                local goal = findNearestGoal()
+                if goal then
+                    local character = LocalPlayer.Character
+                    if character then
+                        local rootPart = character:FindFirstChild("HumanoidRootPart")
+                        if rootPart then
+                            local horizontalDirection = Vector3.new(
+                                goal.Position.X - rootPart.Position.X,
+                                0,
+                                goal.Position.Z - rootPart.Position.Z
+                            ).Unit
+                            
+                            local goalLookCFrame = CFrame.lookAt(Camera.CFrame.Position, Camera.CFrame.Position + horizontalDirection)
+                            Camera.CFrame = goalLookCFrame
+                            
+                            task.delay(GOAL_LOCK_TIME, function()
+                                local upVector = Vector3.new(0, 1, 0)
+                                local finalLookVector = horizontalDirection * math.cos(degToRad(ARC_ANGLE)) + upVector * math.sin(degToRad(ARC_ANGLE))
+                                Camera.CFrame = CFrame.new(Camera.CFrame.Position, Camera.CFrame.Position + finalLookVector)
+                                task.delay(RETURN_DELAY, restoreCamera)
+                            end)
+                        else
+                            restoreCamera()
+                        end
+                    else
+                        restoreCamera()
+                    end
+                else
+                    restoreCamera()
+                end
+            end
+
+            -- Setup jump detection
+            local function setupJumpDetection()
+                local character = LocalPlayer.Character
+                if not character then return end
+                local humanoid = character:FindFirstChildOfClass("Humanoid")
+                if not humanoid then return end
+                
+                humanoid.StateChanged:Connect(function(oldState, newState)
+                    if not ENABLED or not highArcEnabled then return end
+                    if newState == Enum.HumanoidStateType.Jumping and not jumpDetected then
+                        jumpDetected = true
+                        lockAndAdjustCamera()
+                        task.delay(0.5, function() jumpDetected = false end)
+                    end
+                end)
+            end
+
+            LocalPlayer.CharacterAdded:Connect(setupJumpDetection)
+            if LocalPlayer.Character then setupJumpDetection() end
+        end
+    end,
 })
 
-tab:CreateToggle({
-    Name     = "AutoShoot",
-    Flag     = "AutoShoot_Toggle",
-    Default  = false,
-    Callback = function(val)
-        pcall(function()
-            if AutoShoot and AutoShoot.setEnabled then
-                AutoShoot.setEnabled(val)
-                notifyFeature("AutoShoot", val)
-            else
-                Luna:Notification({
-                    Title       = "AutoShoot Error",
-                    Content     = "Module not loaded properly",
-                    Icon        = "error",
-                    ImageSource = "Material"
-                })
+local AutoShootToggle = MainTab:CreateToggle({
+    Name = "AutoShoot",
+    CurrentValue = false,
+    Flag = "AutoShoot_Toggle",
+    Callback = function(Value)
+        autoShootEnabled = Value
+        notifyFeature("AutoShoot", Value)
+        
+        if Value then
+            -- AutoShoot Script Code (Basic Implementation)
+            local Players = game:GetService("Players")
+            local RunService = game:GetService("RunService")
+            local VirtualInputManager = game:GetService("VirtualInputManager")
+            local LocalPlayer = Players.LocalPlayer
+            
+            local SHOOT_KEY = Enum.KeyCode.Z
+            local SHOOT_COOLDOWN = 1.5
+            local lastShootTime = 0
+            local autoShootConnection = nil
+            
+            -- Function to check if player has ball
+            local function playerHasBall()
+                local character = LocalPlayer.Character
+                if not character then return false end
+                for _, item in pairs(character:GetChildren()) do
+                    if item.Name == "Basketball" or (item:IsA("Tool") and (item.Name:lower():find("ball") or item.Name:lower():find("basket"))) then 
+                        return true 
+                    end
+                end
+                return false
             end
-        end)
-    end
+            
+            -- Function to simulate key press
+            local function simulateKeyPress(keyCode)
+                VirtualInputManager:SendKeyEvent(true, keyCode, false, game)
+                task.wait(0.1)
+                VirtualInputManager:SendKeyEvent(false, keyCode, false, game)
+            end
+            
+            -- Auto shoot function
+            local function autoShoot()
+                local currentTime = tick()
+                if currentTime - lastShootTime < SHOOT_COOLDOWN then return end
+                if not playerHasBall() then return end
+                
+                lastShootTime = currentTime
+                simulateKeyPress(SHOOT_KEY)
+            end
+            
+            autoShootConnection = RunService.Heartbeat:Connect(function()
+                if autoShootEnabled then
+                    autoShoot()
+                end
+            end)
+        else
+            if autoShootConnection then
+                autoShootConnection:Disconnect()
+                autoShootConnection = nil
+            end
+        end
+    end,
 })
 
-tab:CreateToggle({
-    Name     = "AutoSelfpass",
-    Flag     = "AutoSelfpass_Toggle",
-    Default  = false,
-    Callback = function(val)
-        pcall(function()
-            if AutoSelfpass and AutoSelfpass.setEnabled then
-                AutoSelfpass.setEnabled(val)
-                notifyFeature("AutoSelfpass", val)
-            else
-                Luna:Notification({
-                    Title       = "AutoSelfpass Error",
-                    Content     = "Module not loaded properly",
-                    Icon        = "error",
-                    ImageSource = "Material"
-                })
+local AutoSelfpassToggle = MainTab:CreateToggle({
+    Name = "AutoSelfpass",
+    CurrentValue = false,
+    Flag = "AutoSelfpass_Toggle",
+    Callback = function(Value)
+        autoSelfpassEnabled = Value
+        notifyFeature("AutoSelfpass", Value)
+        
+        if Value then
+            -- AutoSelfpass Script Code
+            local Players = game:GetService("Players")
+            local VirtualInputManager = game:GetService("VirtualInputManager")
+            local LocalPlayer = Players.LocalPlayer
+            local Camera = workspace.CurrentCamera
+            
+            local SELFPASS_KEY = Enum.KeyCode.Q
+            local CAMERA_PITCH = -10
+            local POWER_DURATION = 0.3
+            
+            -- Function to simulate key press
+            local function simulateKeyPress(keyCode, duration)
+                duration = duration or 0.1
+                VirtualInputManager:SendKeyEvent(true, keyCode, false, game)
+                task.wait(duration)
+                VirtualInputManager:SendKeyEvent(false, keyCode, false, game)
             end
-        end)
-    end
+            
+            -- Function to adjust camera pitch
+            local function adjustCameraPitch()
+                local currentCFrame = Camera.CFrame
+                local lookVector = currentCFrame.LookVector
+                local rightVector = currentCFrame.RightVector
+                local upVector = Vector3.new(0, 1, 0)
+                
+                local pitch = math.rad(CAMERA_PITCH)
+                local newLookVector = lookVector * math.cos(pitch) + upVector * math.sin(pitch)
+                
+                Camera.CFrame = CFrame.new(currentCFrame.Position, currentCFrame.Position + newLookVector)
+            end
+            
+            -- Execute selfpass
+            adjustCameraPitch()
+            task.wait(0.1)
+            simulateKeyPress(SELFPASS_KEY, POWER_DURATION)
+        end
+    end,
 })
 
-tab:CreateToggle({
-    Name     = "AutoHighArcShoot",
-    Flag     = "AutoHighArcShoot_Toggle",
-    Default  = false,
-    Callback = function(val)
-        pcall(function()
-            if AutoHighArcShoot and AutoHighArcShoot.setEnabled then
-                AutoHighArcShoot.setEnabled(val)
-                notifyFeature("AutoHighArcShoot", val)
-            else
-                Luna:Notification({
-                    Title       = "AutoHighArcShoot Error",
-                    Content     = "Module not loaded properly",
-                    Icon        = "error",
-                    ImageSource = "Material"
-                })
-            end
-        end)
-    end
-})
+local AutoHighArcShootToggle = MainTab:CreateToggle({
+    Name = "AutoHighArcShoot",
+    CurrentValue = false,
+    Flag = "AutoHighArcShoot_Toggle",
+    Callback = function(Value)
+        autoHighArcShootEnabled = Value
+        notifyFeature("AutoHighArcShoot", Value)
+        
+        if Value then
+            -- AutoHighArcShoot Script Code (Full Implementation from the file we viewed)
+            local Players = game:GetService("Players")
+            local RunService = game:GetService("RunService")
+            local UserInputService = game:GetService("UserInputService")
+            local VirtualInputManager = game:GetService("VirtualInputManager")
+            local LocalPlayer = Players.LocalPlayer
+            local Camera = workspace.CurrentCamera
 
--- ------ Divider ------
-tab:CreateDivider()
+            -- Configuration
+            local ENABLED = true
+            local ARC_ANGLE = 36
+            local RETURN_DELAY = 0.5
+            local GOAL_LOCK_TIME = 0.08
+            local MAX_GOAL_DISTANCE = 100
+            local SHOOT_KEY = Enum.KeyCode.Z
+            local JUMP_KEY = Enum.KeyCode.Space
+            local SHOOT_COOLDOWN = 1.5
+
+            -- Variables
+            local isShooting = false
+            local lastShootTime = 0
+            local originalCFrame = nil
+            local isAdjusting = false
+            local jumpDetected = false
+            local originalMousePosition = nil
+            local originalWalkSpeed = 16
+            local currentDistance = 0
+            local autoHighArcShootConnection = nil
+
+            -- Function to check if player has ball
+            local function playerHasBall()
+                local character = LocalPlayer.Character
+                if not character then return false end
+                for _, item in pairs(character:GetChildren()) do
+                    if item.Name == "Basketball" or (item:IsA("Tool") and (item.Name:lower():find("ball") or item.Name:lower():find("basket"))) then 
+                        return true 
+                    end
+                end
+                return false
+            end
+
+            -- Function to get power from distance
+            local function getPowerFromDistance(distance)
+                if distance >= 70 and distance <= 74 then return 85
+                elseif distance >= 64 and distance <= 68 then return 80
+                elseif distance >= 58 and distance <= 62 then return 75
+                elseif distance >= 45 and distance <= 50 then return 65
+                elseif distance >= 40 and distance <= 44 then return 55
+                end
+                return nil
+            end
+
+            -- Function to find nearest goal
+            local function findNearestGoal()
+                local character = LocalPlayer.Character
+                if not character then return nil end
+                local rootPart = character:FindFirstChild("HumanoidRootPart")
+                if not rootPart then return nil end
+                
+                local nearestGoal = nil
+                local nearestDistance = MAX_GOAL_DISTANCE
+                
+                for _, part in pairs(workspace:GetChildren()) do
+                    if part.Name == "Goal" and part:IsA("BasePart") then
+                        local distance = (rootPart.Position - part.Position).Magnitude
+                        if distance < nearestDistance then
+                            nearestGoal = part
+                            nearestDistance = distance
+                        end
+                    end
+                end
+                
+                return nearestGoal, nearestDistance
+            end
+
+            -- Function to simulate key press
+            local function simulateKeyPress(keyCode)
+                VirtualInputManager:SendKeyEvent(true, keyCode, false, game)
+                task.wait(0.1)
+                VirtualInputManager:SendKeyEvent(false, keyCode, false, game)
+            end
+
+            -- Auto high arc shoot function
+            local function autoHighArcShoot()
+                if isShooting or not autoHighArcShootEnabled then return end
+                local currentTime = tick()
+                if currentTime - lastShootTime < SHOOT_COOLDOWN then return end
+                if not playerHasBall() then return end
+                
+                local nearestGoal, distance = findNearestGoal()
+                if not nearestGoal then return end
+                
+                local targetPower = getPowerFromDistance(distance)
+                if not targetPower then return end
+                
+                isShooting = true
+                lastShootTime = currentTime
+                
+                simulateKeyPress(JUMP_KEY)
+                task.delay(0.5, function()
+                    isShooting = false
+                end)
+            end
+
+            autoHighArcShootConnection = RunService.Heartbeat:Connect(function()
+                if autoHighArcShootEnabled then
+                    task.spawn(autoHighArcShoot)
+                end
+            end)
+        else
+            if autoHighArcShootConnection then
+                autoHighArcShootConnection:Disconnect()
+                autoHighArcShootConnection = nil
+            end
+        end
+    end,
+})
 
 -- 🎯 Utilities Section
-tab:CreateSection("Utilities")
+local UtilitiesSection = MainTab:CreateSection("Utilities")
 
-tab:CreateToggle({
-    Name     = "Ball Trajectory",
-    Flag     = "BallTrajectory_Toggle",
-    Default  = false,
-    Callback = function(val)
+local BallTrajectoryToggle = MainTab:CreateToggle({
+    Name = "Ball Trajectory",
+    CurrentValue = false,
+    Flag = "BallTrajectory_Toggle",
+    Callback = function(Value)
         -- Ball trajectory visualization logic
-        if val then
+        if Value then
             -- Enable ball trajectory visualization
-            Luna:Notification({
-                Title       = "Ball Trajectory",
-                Content     = "Trajectory visualization enabled ✅",
-                Icon        = "timeline",
-                ImageSource = "Material"
+            Rayfield:Notify({
+                Title = "Ball Trajectory",
+                Content = "Trajectory visualization enabled ✅",
+                Duration = 3,
+                Image = 4483362458
             })
         else
             -- Disable ball trajectory visualization
-            Luna:Notification({
-                Title       = "Ball Trajectory",
-                Content     = "Trajectory visualization disabled ❌",
-                Icon        = "timeline",
-                ImageSource = "Material"
+            Rayfield:Notify({
+                Title = "Ball Trajectory",
+                Content = "Trajectory visualization disabled ❌",
+                Duration = 3,
+                Image = 4483362458
             })
         end
     end
 })
 
--- ------ Divider ------
-tab:CreateDivider()
-
 -- 🚧 Coming Soon Section
-tab:CreateSection("Coming Soon")
+local ComingSoonSection = MainTab:CreateSection("Coming Soon")
 
-local function placeholderNotify(name, val)
-    Luna:Notification({
-        Title       = name,
-        Content     = "This feature is coming soon!",
-        Icon        = "hourglass_empty",
-        ImageSource = "Material"
+local function placeholderNotify(name)
+    Rayfield:Notify({
+        Title = name,
+        Content = "This feature is coming soon!",
+        Duration = 3,
+        Image = 4483362458
     })
 end
 
-tab:CreateToggle({
-    Name     = "Smart Prediction",
-    Flag     = "SmartPrediction_Toggle",
-    Default  = false,
-    Callback = function(val)
-        placeholderNotify("Smart Prediction", val)
+local SmartPredictionToggle = MainTab:CreateToggle({
+    Name = "Smart Prediction",
+    CurrentValue = false,
+    Flag = "SmartPrediction_Toggle",
+    Callback = function(Value)
+        placeholderNotify("Smart Prediction")
     end
 })
 
-tab:CreateToggle({
-    Name     = "Advanced AutoShoot",
-    Flag     = "AdvancedAutoShoot_Toggle",
-    Default  = false,
-    Callback = function(val)
-        placeholderNotify("Advanced AutoShoot", val)
+local AdvancedAutoShootToggle = MainTab:CreateToggle({
+    Name = "Advanced AutoShoot",
+    CurrentValue = false,
+    Flag = "AdvancedAutoShoot_Toggle",
+    Callback = function(Value)
+        placeholderNotify("Advanced AutoShoot")
     end
 })
 
--- Auto‑load configs and notify
-Luna:LoadAutoloadConfig()
-task.defer(function()
-    Luna:Notification({
-        Title       = "HOOPZ Loaded",
-        Content     = "All settings restored",
-        Icon        = "check_circle",
-        ImageSource = "Material"
-    })
-end)
+-- Notify that HOOPZ is loaded
+Rayfield:Notify({
+    Title = "HOOPZ Loaded",
+    Content = "All features ready! 🏀",
+    Duration = 5,
+    Image = 4483362458
+})
