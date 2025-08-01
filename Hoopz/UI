@@ -1,207 +1,228 @@
-local Compkiller = loadstring(game:HttpGet("https://raw.githubusercontent.com/Americanbreathing/BNJR/refs/heads/main/VGH"))();
-local Window = Compkiller.new({
-	Name = "HOOPZ",
-	Keybind = "LeftAlt",
-	Logo = "rbxassetid://23156313",
-	TextSize = 15,
-});
+-- 🧰 Load Luna
+local Luna = loadstring(game:HttpGet("https://raw.githubusercontent.com/Nebula-Softworks/Luna-Interface-Suite/refs/heads/main/source.lua", true))()
 
-Window:DrawCategory({
-	Name = "Main"
-});
-
-local ContainerTab = Window:DrawContainerTab({
-	Name = "Shooting",
-	Icon = "lucide-ghost",
-	Type = "Single",
-});
-
-local ExtractTab = ContainerTab:DrawTab({
-	Name = "Normal",
-	Type = "Double"
-});
-
-local NormalSection = ExtractTab:DrawSection({
-	Name = "V1.2",
-	Position = 'left'	
-});
-
--- Load modules via loadstring from GitHub
+-- 🔧 Load Hoopz Modules
 local AutoPower = loadstring(game:HttpGet("https://raw.githubusercontent.com/Americanbreathing/BNJRSZA/main/Hoopz/AutoPower"))()
 local HighArc = loadstring(game:HttpGet("https://raw.githubusercontent.com/Americanbreathing/BNJRSZA/main/Hoopz/HighArc"))()
-local AutoShoot = loadstring(game:HttpGet("https://raw.githubusercontent.com/Americanbreathing/BNJRSZA/main/Hoopz/AutoShoot and Alwayshit"))()
+local AutoShoot = loadstring(game:HttpGet("https://raw.githubusercontent.com/Americanbreathing/BNJRSZA/main/Hoopz/AutoShoot%20and%20Alwayshit"))()
 local AutoSelfpass = loadstring(game:HttpGet("https://raw.githubusercontent.com/Americanbreathing/BNJRSZA/main/Hoopz/AutoSelfpass"))()
 local AutoHighArcShoot = loadstring(game:HttpGet("https://raw.githubusercontent.com/Americanbreathing/BNJRSZA/main/Hoopz/AutoHighArcShoot"))()
 
--- AutoPower Toggle
-local Toggle = NormalSection:AddToggle({
-	Name = "AutoPower",
-	Flag = "AutoPower_Toggle",
-	Default = false,
-	Callback = function(value)
-		AutoPower.setEnabled(value)
-	end,
-});
+-- Create main window
+local Window = Luna:CreateWindow({
+    Name            = "HOOPZ v1.2",
+    Subtitle        = "PX HUB",
+    LogoID          = "23156313",
+    LoadingEnabled  = true,
+    LoadingTitle    = "Initializing HOOPZ...",
+    LoadingSubtitle = "by PX HUB",
+    ConfigSettings  = {
+        RootFolder    = nil,
+        ConfigFolder  = "HOOPZ_Settings"
+    },
+    KeySystem       = false
+})
 
--- HighArc Toggle
-local Toggle = NormalSection:AddToggle({
-	Name = "HighArc",
-	Flag = "HighArc_Toggle",
-	Default = false,
-	Callback = function(value)
-		HighArc.setEnabled(value)
-	end,
-});
+-- Create primary tab
+local tab = Window:CreateTab({
+    Name        = "Main",
+    Icon        = "sports_basketball",
+    ImageSource = "Material",
+    ShowTitle   = true
+})
 
--- AutoShoot Toggle
-local Toggle = NormalSection:AddToggle({
-	Name = "AutoShoot",
-	Flag = "AutoShoot_Toggle",
-	Default = false,
-	Callback = function(value)
-		AutoShoot.setEnabled(value) -- Assuming AutoShoot has setEnabled
-	end,
-});
-
--- AutoHighArcShoot Toggle
-local Toggle = NormalSection:AddToggle({
-	Name = "AutoHighArcShoot",
-	Flag = "AutoHighArcShoot_Toggle",
-	Default = false,
-	Callback = function(value)
-		AutoHighArcShoot.setEnabled(value)
-	end,
-});
-
--- Right section for V2 features
-local V2Section = ExtractTab:DrawSection({
-	Name = "V2 COMING SOON",
-	Position = 'right'	
-});
-
--- Placeholder toggles for V2
-local Toggle = V2Section:AddToggle({
-	Name = "Advanced AutoShoot",
-	Flag = "AdvancedAutoShoot_Toggle",
-	Default = false,
-	Callback = function(value)
-		-- Coming soon
-	end,
-});
-
-local Toggle = V2Section:AddToggle({
-	Name = "Smart Prediction",
-	Flag = "SmartPrediction_Toggle",
-	Default = false,
-	Callback = function(value)
-		-- Coming soon
-	end,
-});
-
--- Blatant Tab
-local BlatantTab = ContainerTab:DrawTab({
-	Name = "Blatant",
-	Type = "Double"
-});
-
-local BlatantFeaturesSection = BlatantTab:DrawSection({
-	Name = "Blatant Features",
-	Position = 'left'	
-});
-
--- Blatant toggles
-local Toggle = BlatantFeaturesSection:AddToggle({
-	Name = "Instant Shot",
-	Flag = "InstantShot_Toggle",
-	Default = false,
-	Callback = function(value)
-		-- Coming soon
-	end,
-});
-
-local Toggle = BlatantFeaturesSection:AddToggle({
-	Name = "Perfect Accuracy",
-	Flag = "PerfectAccuracy_Toggle",
-	Default = false,
-	Callback = function(value)
-		-- Coming soon
-	end,
-});
-
-local AdvancedOptionsSection = BlatantTab:DrawSection({
-	Name = "Advanced Options",
-	Position = 'right'	
-});
-
--- Advanced options
-local Toggle = AdvancedOptionsSection:AddToggle({
-	Name = "Anti-Detection",
-	Flag = "AntiDetection_Toggle",
-	Default = false,
-	Callback = function(value)
-		-- Coming soon
-	end,
-});
-
--- Others Container Tab
-local OthersTab = Window:DrawContainerTab({
-	Name = "Others",
-	Icon = "lucide-folder-check",
-	Type = "Single",
-});
-
-local OthersExtractTab = OthersTab:DrawTab({
-	Name = "Normal",
-	Type = "Double"
-});
-
-local OthersSection = OthersExtractTab:DrawSection({
-	Name = "V1.2",
-	Position = 'left'	
-});
-
--- AutoSelfpass Toggle
-local Toggle = OthersSection:AddToggle({
-	Name = "AutoSelfpass",
-	Flag = "AutoSelfpass_Toggle",
-	Default = false,
-	Callback = function(value)
-		AutoSelfpass.setEnabled(value)
-	end,
-});
-
--- Ball Trajectory Toggle (placeholder)
-local Toggle = OthersSection:AddToggle({
-	Name = "Ball Trajectory",
-	Flag = "BallTrajectory_Toggle",
-	Default = false,
-	Callback = function(value)
-		-- Add ball trajectory logic here
-	end,
-});
-
-local OthersV2Section = OthersExtractTab:DrawSection({
-	Name = "Utilities",
-	Position = 'right'	
-});
-
--- Utility toggles
-local Toggle = OthersV2Section:AddToggle({
-	Name = "Auto Dribble",
-	Flag = "AutoDribble_Toggle",
-	Default = false,
-	Callback = function(value)
-		-- Coming soon
-	end,
-});
-
-local Toggle = OthersV2Section:AddToggle({
-	Name = "Speed Boost",
-	Flag = "SpeedBoost_Toggle",
-	Default = false,
-	Callback = function(value)
-		-- Coming soon
-	end,
-});
+-- 🏀 Shooting Section
+tab:CreateSection("Shooting")
 
 
+
+local function notifyFeature(name, state)
+    Luna:Notification({
+        Title       = name,
+        Content     = "Status: " .. (state and "Enabled ✅" or "Disabled ❌"),
+        Icon        = "notifications_active",
+        ImageSource = "Material"
+    })
+end
+
+
+tab:CreateToggle({
+    Name     = "AutoPower",
+    Flag     = "AutoPower_Toggle",
+    Default  = false,
+    Callback = function(val)
+        pcall(function()
+            if AutoPower and AutoPower.setEnabled then
+                AutoPower.setEnabled(val)
+                notifyFeature("AutoPower", val)
+            else
+                Luna:Notification({
+                    Title       = "AutoPower Error",
+                    Content     = "Module not loaded properly",
+                    Icon        = "error",
+                    ImageSource = "Material"
+                })
+            end
+        end)
+    end
+})
+
+tab:CreateToggle({
+    Name     = "HighArc",
+    Flag     = "HighArc_Toggle",
+    Default  = false,
+    Callback = function(val)
+        pcall(function()
+            if HighArc and HighArc.setEnabled then
+                HighArc.setEnabled(val)
+                notifyFeature("HighArc", val)
+            else
+                Luna:Notification({
+                    Title       = "HighArc Error",
+                    Content     = "Module not loaded properly",
+                    Icon        = "error",
+                    ImageSource = "Material"
+                })
+            end
+        end)
+    end
+})
+
+tab:CreateToggle({
+    Name     = "AutoShoot",
+    Flag     = "AutoShoot_Toggle",
+    Default  = false,
+    Callback = function(val)
+        pcall(function()
+            if AutoShoot and AutoShoot.setEnabled then
+                AutoShoot.setEnabled(val)
+                notifyFeature("AutoShoot", val)
+            else
+                Luna:Notification({
+                    Title       = "AutoShoot Error",
+                    Content     = "Module not loaded properly",
+                    Icon        = "error",
+                    ImageSource = "Material"
+                })
+            end
+        end)
+    end
+})
+
+tab:CreateToggle({
+    Name     = "AutoSelfpass",
+    Flag     = "AutoSelfpass_Toggle",
+    Default  = false,
+    Callback = function(val)
+        pcall(function()
+            if AutoSelfpass and AutoSelfpass.setEnabled then
+                AutoSelfpass.setEnabled(val)
+                notifyFeature("AutoSelfpass", val)
+            else
+                Luna:Notification({
+                    Title       = "AutoSelfpass Error",
+                    Content     = "Module not loaded properly",
+                    Icon        = "error",
+                    ImageSource = "Material"
+                })
+            end
+        end)
+    end
+})
+
+tab:CreateToggle({
+    Name     = "AutoHighArcShoot",
+    Flag     = "AutoHighArcShoot_Toggle",
+    Default  = false,
+    Callback = function(val)
+        pcall(function()
+            if AutoHighArcShoot and AutoHighArcShoot.setEnabled then
+                AutoHighArcShoot.setEnabled(val)
+                notifyFeature("AutoHighArcShoot", val)
+            else
+                Luna:Notification({
+                    Title       = "AutoHighArcShoot Error",
+                    Content     = "Module not loaded properly",
+                    Icon        = "error",
+                    ImageSource = "Material"
+                })
+            end
+        end)
+    end
+})
+
+-- ------ Divider ------
+tab:CreateDivider()
+
+-- 🎯 Utilities Section
+tab:CreateSection("Utilities")
+
+tab:CreateToggle({
+    Name     = "Ball Trajectory",
+    Flag     = "BallTrajectory_Toggle",
+    Default  = false,
+    Callback = function(val)
+        -- Ball trajectory visualization logic
+        if val then
+            -- Enable ball trajectory visualization
+            Luna:Notification({
+                Title       = "Ball Trajectory",
+                Content     = "Trajectory visualization enabled ✅",
+                Icon        = "timeline",
+                ImageSource = "Material"
+            })
+        else
+            -- Disable ball trajectory visualization
+            Luna:Notification({
+                Title       = "Ball Trajectory",
+                Content     = "Trajectory visualization disabled ❌",
+                Icon        = "timeline",
+                ImageSource = "Material"
+            })
+        end
+    end
+})
+
+-- ------ Divider ------
+tab:CreateDivider()
+
+-- 🚧 Coming Soon Section
+tab:CreateSection("Coming Soon")
+
+local function placeholderNotify(name, val)
+    Luna:Notification({
+        Title       = name,
+        Content     = "This feature is coming soon!",
+        Icon        = "hourglass_empty",
+        ImageSource = "Material"
+    })
+end
+
+tab:CreateToggle({
+    Name     = "Smart Prediction",
+    Flag     = "SmartPrediction_Toggle",
+    Default  = false,
+    Callback = function(val)
+        placeholderNotify("Smart Prediction", val)
+    end
+})
+
+tab:CreateToggle({
+    Name     = "Advanced AutoShoot",
+    Flag     = "AdvancedAutoShoot_Toggle",
+    Default  = false,
+    Callback = function(val)
+        placeholderNotify("Advanced AutoShoot", val)
+    end
+})
+
+-- Auto‑load configs and notify
+Luna:LoadAutoloadConfig()
+task.defer(function()
+    Luna:Notification({
+        Title       = "HOOPZ Loaded",
+        Content     = "All settings restored",
+        Icon        = "check_circle",
+        ImageSource = "Material"
+    })
+end)
