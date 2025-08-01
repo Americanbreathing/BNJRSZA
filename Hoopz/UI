@@ -26,6 +26,13 @@ local NormalSection = ExtractTab:DrawSection({
 	Position = 'left'	
 });
 
+-- Load modules via loadstring from GitHub
+local AutoPower = loadstring(game:HttpGet("https://raw.githubusercontent.com/Americanbreathing/BNJRSZA/main/Hoopz/AutoPower"))()
+local HighArc = loadstring(game:HttpGet("https://raw.githubusercontent.com/Americanbreathing/BNJRSZA/main/Hoopz/HighArc"))()
+local AutoShoot = loadstring(game:HttpGet("https://raw.githubusercontent.com/Americanbreathing/BNJRSZA/main/Hoopz/AutoShoot and Alwayshit"))()
+local AutoSelfpass = loadstring(game:HttpGet("https://raw.githubusercontent.com/Americanbreathing/BNJRSZA/main/Hoopz/AutoSelfpass"))()
+local AutoHighArcShoot = loadstring(game:HttpGet("https://raw.githubusercontent.com/Americanbreathing/BNJRSZA/main/Hoopz/AutoHighArcShoot"))()
+
 -- AutoPower Toggle
 local Toggle = NormalSection:AddToggle({
 	Name = "AutoPower",
@@ -62,44 +69,139 @@ local Toggle = NormalSection:AddToggle({
 	Flag = "AutoHighArcShoot_Toggle",
 	Default = false,
 	Callback = function(value)
-		AutoHighArcShoot.setEnabled(value) -- Add setEnabled if needed
+		AutoHighArcShoot.setEnabled(value)
 	end,
 });
 
-local NormalSection = ExtractTab:DrawSection({
+-- Right section for V2 features
+local V2Section = ExtractTab:DrawSection({
 	Name = "V2 COMING SOON",
 	Position = 'right'	
 });
 
-local ExtractTab = ContainerTab:DrawTab({
+-- Placeholder toggles for V2
+local Toggle = V2Section:AddToggle({
+	Name = "Advanced AutoShoot",
+	Flag = "AdvancedAutoShoot_Toggle",
+	Default = false,
+	Callback = function(value)
+		-- Coming soon
+	end,
+});
+
+local Toggle = V2Section:AddToggle({
+	Name = "Smart Prediction",
+	Flag = "SmartPrediction_Toggle",
+	Default = false,
+	Callback = function(value)
+		-- Coming soon
+	end,
+});
+
+-- Blatant Tab
+local BlatantTab = ContainerTab:DrawTab({
 	Name = "Blatant",
 	Type = "Double"
 });
 
-local NormalSection = ExtractTab:DrawSection({
+local BlatantFeaturesSection = BlatantTab:DrawSection({
 	Name = "Blatant Features",
 	Position = 'left'	
 });
 
-local NormalSection = ExtractTab:DrawSection({
+-- Blatant toggles
+local Toggle = BlatantFeaturesSection:AddToggle({
+	Name = "Instant Shot",
+	Flag = "InstantShot_Toggle",
+	Default = false,
+	Callback = function(value)
+		-- Coming soon
+	end,
+});
+
+local Toggle = BlatantFeaturesSection:AddToggle({
+	Name = "Perfect Accuracy",
+	Flag = "PerfectAccuracy_Toggle",
+	Default = false,
+	Callback = function(value)
+		-- Coming soon
+	end,
+});
+
+local AdvancedOptionsSection = BlatantTab:DrawSection({
 	Name = "Advanced Options",
 	Position = 'right'	
 });
 
-local ContainerTab = Window:DrawContainerTab({
+-- Advanced options
+local Toggle = AdvancedOptionsSection:AddToggle({
+	Name = "Anti-Detection",
+	Flag = "AntiDetection_Toggle",
+	Default = false,
+	Callback = function(value)
+		-- Coming soon
+	end,
+});
+
+-- Others Container Tab
+local OthersTab = Window:DrawContainerTab({
 	Name = "Others",
 	Icon = "lucide-folder-check",
 	Type = "Single",
 });
 
-local ExtractTab = ContainerTab:DrawTab({
+local OthersExtractTab = OthersTab:DrawTab({
 	Name = "Normal",
 	Type = "Double"
 });
 
-local NormalSection = ExtractTab:DrawSection({
+local OthersSection = OthersExtractTab:DrawSection({
 	Name = "V1.2",
 	Position = 'left'	
+});
+
+-- AutoSelfpass Toggle
+local Toggle = OthersSection:AddToggle({
+	Name = "AutoSelfpass",
+	Flag = "AutoSelfpass_Toggle",
+	Default = false,
+	Callback = function(value)
+		AutoSelfpass.setEnabled(value)
+	end,
+});
+
+-- Ball Trajectory Toggle (placeholder)
+local Toggle = OthersSection:AddToggle({
+	Name = "Ball Trajectory",
+	Flag = "BallTrajectory_Toggle",
+	Default = false,
+	Callback = function(value)
+		-- Add ball trajectory logic here
+	end,
+});
+
+local OthersV2Section = OthersExtractTab:DrawSection({
+	Name = "Utilities",
+	Position = 'right'	
+});
+
+-- Utility toggles
+local Toggle = OthersV2Section:AddToggle({
+	Name = "Auto Dribble",
+	Flag = "AutoDribble_Toggle",
+	Default = false,
+	Callback = function(value)
+		-- Coming soon
+	end,
+});
+
+local Toggle = OthersV2Section:AddToggle({
+	Name = "Speed Boost",
+	Flag = "SpeedBoost_Toggle",
+	Default = false,
+	Callback = function(value)
+		-- Coming soon
+	end,
 });
 
 
