@@ -1,0 +1,160 @@
+-- Shared Power Manager for Hoopz Scripts
+-- This module coordinates power adjustments between AutoPower and AutoSelfpass
+-- to prevent conflicts when both scripts are enabled
+
+local UserInputService = game:GetService("UserInputService")
+local VirtualInputManager = game:GetService("VirtualInputManager")
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+
+-- Shared state
+local SharedPowerManager = {}
+SharedPowerManager.isAdjusting = false
+SharedPowerManager.currentRequest = nil
+SharedPowerManager.lastAdjustmentTime = 0
+SharedPowerManager.adjustmentCooldown = 0.1 -- Minimum time between adjustments
+
+-- Power adjustment keys
+local INCREASE_KEY = Enum.KeyCode.E
+local DECREASE_KEY = Enum.KeyCode.Q
+
+-- Request types
+SharedPowerManager.RequestType = {
+    AUTO_POWER = "AutoPower",
+    SELF_PASS = "SelfPass",
+    MANUAL = "Manual"
+}
+
+-- Priority system (higher number = higher priority)
+local PRIORITY = {
+    [SharedPowerManager.RequestType.SELF_PASS] = 3, -- Highest priority
+    [SharedPowerManager.RequestType.MANUAL] = 2,
+    [SharedPowerManager.RequestType.AUTO_POWER] = 1 -- Lowest priority
+}
+
+-- Helper function to simulate key press
+local function pressKey(key)
+    VirtualInputManager:SendKeyEvent(true, key, false, game)
+    task.wait(0.001)
+    VirtualInputManager:SendKeyEvent(false, key, false, game)
+    task.wait(0.001)
+end
+
+-- Function to check if we can make an adjustment
+function SharedPowerManager.canAdjust(requestType)
+    local currentTime = tick()
+    
+    -- Check cooldown
+    if currentTime - SharedPowerManager.lastAdjustmentTime < SharedPowerManager.adjustmentCooldown then
+        return false
+    end
+    
+    -- If no current request, allow
+    if not SharedPowerManager.currentRequest then
+        return true
+    end
+    
+    -- Check priority
+    local currentPriority = PRIORITY[SharedPowerManager.currentRequest.type] or 0
+    local newPriority = PRIORITY[requestType] or 0
+    
+    return newPriority >= currentPriority
+end
+
+-- Function to request power adjustment
+function SharedPowerManager.requestPowerAdjustment(targetPower, requestType, callback)
+    if not SharedPowerManager.canAdjust(requestType) then
+        if callback then callback(false, "Request denied - lower priority or cooldown") end
+        return false
+    end
+    
+    -- Set current request
+    SharedPowerManager.currentRequest = {
+        type = requestType,
+        targetPower = targetPower,
+        startTime = tick()
+    }
+    
+    -- Start adjustment in a separate thread
+    task.spawn(function()
+        local success = SharedPowerManager.adjustPowerTo(targetPower, requestType)
+        
+        -- Clear request when done
+        if SharedPowerManager.currentRequest and SharedPowerManager.currentRequest.type == requestType then
+            SharedPowerManager.currentRequest = nil
+        end
+        
+        if callback then callback(success, success and "Adjustment completed" or "Adjustment failed") end
+    end)
+    
+    return true
+end
+
+-- Core power adjustment function
+function SharedPowerManager.adjustPowerTo(targetPower, requestType)
+    if SharedPowerManager.isAdjusting then
+        return false
+    end
+    
+    SharedPowerManager.isAdjusting = true
+    SharedPowerManager.lastAdjustmentTime = tick()
+    
+    local currentPower = LocalPlayer:GetAttribute("Power") or 0
+    local adjustmentsMade = 0
+    local maxAdjustments = 20
+    local success = false
+    
+    while currentPower ~= targetPower and adjustmentsMade < maxAdjustments do
+        -- Check if our request is still valid (not overridden by higher priority)
+        if SharedPowerManager.currentRequest and SharedPowerManager.currentRequest.type ~= requestType then
+            break -- Higher priority request took over
+        end
+        
+        currentPower = LocalPlayer:GetAttribute("Power") or 0
+        
+        if currentPower < targetPower then
+            pressKey(INCREASE_KEY)
+        elseif currentPower > targetPower then
+            pressKey(DECREASE_KEY)
+        end
+        
+        adjustmentsMade += 1
+        task.wait(0.005)
+        
+        -- Early exit if close enough
+        if math.abs(currentPower - targetPower) <= 1 then
+            success = true
+            break
+        end
+    end
+    
+    SharedPowerManager.isAdjusting = false
+    return success
+end
+
+-- Function to cancel current request (for emergency stops)
+function SharedPowerManager.cancelCurrentRequest(requestType)
+    if SharedPowerManager.currentRequest and SharedPowerManager.currentRequest.type == requestType then
+        SharedPowerManager.currentRequest = nil
+        SharedPowerManager.isAdjusting = false
+        return true
+    end
+    return false
+end
+
+-- Function to get current power safely
+function SharedPowerManager.getCurrentPower()
+    return LocalPlayer:GetAttribute("Power") or 0
+end
+
+-- Function to check if power adjustment is in progress
+function SharedPowerManager.isAdjustingPower()
+    return SharedPowerManager.isAdjusting
+end
+
+-- Function to get current request info
+function SharedPowerManager.getCurrentRequest()
+    return SharedPowerManager.currentRequest
+end
+
+return SharedPowerManager

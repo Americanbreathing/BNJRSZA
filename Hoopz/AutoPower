@@ -1,0 +1,105 @@
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local VirtualInputManager = game:GetService("VirtualInputManager")
+local RunService = game:GetService("RunService")
+local LocalPlayer = Players.LocalPlayer
+
+-- Settings
+local INCREASE_KEY = Enum.KeyCode.E
+local DECREASE_KEY = Enum.KeyCode.Q
+local CHECK_INTERVAL = 0.05
+local GOAL_UPDATE_INTERVAL = 1
+
+-- State
+local lastCheck = 0
+local lastGoalUpdate = 0
+local nearestGoal = nil
+local isAdjusting = false
+
+-- Power ranges
+local function getPowerFromDistance(distance)
+	if distance >= 70 and distance <= 74 then return 85
+	elseif distance >= 64 and distance <= 68 then return 80
+	elseif distance >= 58 and distance <= 62 then return 75
+	elseif distance >= 45 and distance <= 50 then return 65
+	elseif distance >= 40 and distance <= 44 then return 55 end
+	return nil
+end
+
+-- Simulate key press
+local function pressKey(key)
+	VirtualInputManager:SendKeyEvent(true, key, false, game)
+	task.wait(0.02)
+	VirtualInputManager:SendKeyEvent(false, key, false, game)
+end
+
+-- Get torso
+local function getTorso()
+	local char = LocalPlayer.Character
+	if not char then return nil end
+	return char:FindFirstChild("Torso") or char:FindFirstChild("UpperTorso")
+end
+
+-- Update closest goal
+local function updateGoal()
+	local torso = getTorso()
+	if not torso then return end
+	local minDist = math.huge
+	local best = nil
+	for _, obj in pairs(workspace:GetDescendants()) do
+		if obj:IsA("BasePart") and obj.Name == "Goal" then
+			local dist = (torso.Position - obj.Position).Magnitude
+			if dist < minDist then
+				minDist = dist
+				best = obj
+			end
+		end
+	end
+	nearestGoal = best
+end
+
+-- Adjust power logic
+local function adjustPower()
+	if isAdjusting or not nearestGoal then return end
+	isAdjusting = true
+
+	local torso = getTorso()
+	if not torso then isAdjusting = false return end
+
+	local dist = (torso.Position - nearestGoal.Position).Magnitude
+	local targetPower = getPowerFromDistance(dist)
+	if not targetPower then isAdjusting = false return end
+
+	local attempts = 0
+	while attempts < 12 do
+		local current = LocalPlayer:GetAttribute("Power") or 0
+		if math.abs(current - targetPower) <= 1 then break end
+
+		if current < targetPower then
+			pressKey(INCREASE_KEY)
+		elseif current > targetPower then
+			pressKey(DECREASE_KEY)
+		end
+
+		attempts += 1
+	end
+
+	isAdjusting = false
+end
+
+-- Loop using Heartbeat (less laggy than RenderStepped)
+RunService.Heartbeat:Connect(function()
+	local now = tick()
+
+	if now - lastGoalUpdate > GOAL_UPDATE_INTERVAL then
+		updateGoal()
+		lastGoalUpdate = now
+	end
+
+	if now - lastCheck > CHECK_INTERVAL then
+		lastCheck = now
+		task.spawn(adjustPower)
+	end
+end)
+
+print("✅ Auto Power running fast + optimized.")

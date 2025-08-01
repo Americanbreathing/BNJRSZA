@@ -1,0 +1,105 @@
+local Compkiller = loadstring(game:HttpGet("https://raw.githubusercontent.com/Americanbreathing/BNJR/refs/heads/main/VGH"))();
+local Window = Compkiller.new({
+	Name = "HOOPZ",
+	Keybind = "LeftAlt",
+	Logo = "rbxassetid://23156313",
+	TextSize = 15,
+});
+
+Window:DrawCategory({
+	Name = "Main"
+});
+
+local ContainerTab = Window:DrawContainerTab({
+	Name = "Shooting",
+	Icon = "lucide-ghost",
+	Type = "Single",
+});
+
+local ExtractTab = ContainerTab:DrawTab({
+	Name = "Normal",
+	Type = "Double"
+});
+
+local NormalSection = ExtractTab:DrawSection({
+	Name = "V1.2",
+	Position = 'left'	
+});
+
+-- AutoPower Toggle
+local Toggle = NormalSection:AddToggle({
+	Name = "AutoPower",
+	Flag = "AutoPower_Toggle",
+	Default = false,
+	Callback = function(value)
+		AutoPower.setEnabled(value)
+	end,
+});
+
+-- HighArc Toggle
+local Toggle = NormalSection:AddToggle({
+	Name = "HighArc",
+	Flag = "HighArc_Toggle",
+	Default = false,
+	Callback = function(value)
+		HighArc.setEnabled(value)
+	end,
+});
+
+-- AutoShoot Toggle
+local Toggle = NormalSection:AddToggle({
+	Name = "AutoShoot",
+	Flag = "AutoShoot_Toggle",
+	Default = false,
+	Callback = function(value)
+		AutoShoot.setEnabled(value) -- Assuming AutoShoot has setEnabled
+	end,
+});
+
+-- AutoHighArcShoot Toggle
+local Toggle = NormalSection:AddToggle({
+	Name = "AutoHighArcShoot",
+	Flag = "AutoHighArcShoot_Toggle",
+	Default = false,
+	Callback = function(value)
+		AutoHighArcShoot.setEnabled(value) -- Add setEnabled if needed
+	end,
+});
+
+local NormalSection = ExtractTab:DrawSection({
+	Name = "V2 COMING SOON",
+	Position = 'right'	
+});
+
+local ExtractTab = ContainerTab:DrawTab({
+	Name = "Blatant",
+	Type = "Double"
+});
+
+local NormalSection = ExtractTab:DrawSection({
+	Name = "Blatant Features",
+	Position = 'left'	
+});
+
+local NormalSection = ExtractTab:DrawSection({
+	Name = "Advanced Options",
+	Position = 'right'	
+});
+
+local ContainerTab = Window:DrawContainerTab({
+	Name = "Others",
+	Icon = "lucide-folder-check",
+	Type = "Single",
+});
+
+local ExtractTab = ContainerTab:DrawTab({
+	Name = "Normal",
+	Type = "Double"
+});
+
+local NormalSection = ExtractTab:DrawSection({
+	Name = "V1.2",
+	Position = 'left'	
+});
+
+

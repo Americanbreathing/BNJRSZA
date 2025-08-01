@@ -1,0 +1,448 @@
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local VirtualInputManager = game:GetService("VirtualInputManager")
+local LocalPlayer = Players.LocalPlayer
+local Camera = workspace.CurrentCamera
+
+-- Configuration
+local ENABLED = true
+local ARC_ANGLE = 36 -- Degrees for camera angle
+local RETURN_DELAY = 0.5 -- Delay before returning camera (seconds)
+local GOAL_LOCK_TIME = 0.08 -- Increased lock time for better tracking
+local MAX_GOAL_DISTANCE = 100 -- Maximum distance to search for goals
+local SHOOT_KEY = Enum.KeyCode.Z -- Key to simulate for shooting
+local MANUAL_TRIGGER_KEY = Enum.KeyCode.X -- Key to manually trigger the aimbot
+
+-- Movement compensation settings
+local MOVEMENT_PREDICTION_TIME = 0.3 -- How far ahead to predict movement
+local CONTINUOUS_TRACKING = true -- Keep tracking target during lock phase
+local VELOCITY_SMOOTHING = 0.7 -- Smoothing factor for velocity calculations
+
+-- Variables
+local originalCFrame = nil
+local isAdjusting = false
+local jumpDetected = false
+local originalMousePosition = nil
+
+-- Performance optimization variables
+local goalCache = {}
+local lastGoalCacheUpdate = 0
+local GOAL_CACHE_DURATION = 2 -- Cache goals for 2 seconds
+
+-- Movement tracking variables
+local lastPlayerPosition = nil
+local playerVelocity = Vector3.new(0, 0, 0)
+local lastVelocityUpdate = 0
+local trackingConnection = nil
+
+-- Function to check if Shift Lock is enabled
+local function isShiftLockEnabled()
+    return UserInputService.MouseBehavior == Enum.MouseBehavior.LockCenter
+end
+
+-- Function to center the mouse on screen
+local function centerMouseOnScreen()
+    -- Get screen size
+    local screenSize = Camera.ViewportSize
+    local centerX = screenSize.X / 2
+    local centerY = screenSize.Y / 2
+    
+    -- Save original mouse position
+    originalMousePosition = UserInputService:GetMouseLocation()
+    
+    -- Move mouse to center
+    VirtualInputManager:SendMouseMoveEvent(centerX, centerY, game)
+    
+    print("Mouse centered on screen")
+end
+
+-- Function to restore mouse position
+local function restoreMousePosition()
+    if originalMousePosition then
+        VirtualInputManager:SendMouseMoveEvent(originalMousePosition.X, originalMousePosition.Y, game)
+        originalMousePosition = nil
+        print("Mouse position restored")
+    end
+end
+
+-- Function to convert degrees to radians
+local function degToRad(deg)
+    return deg * (math.pi / 180)
+end
+
+-- Function to calculate player velocity for movement compensation
+local function updatePlayerVelocity()
+    local character = LocalPlayer.Character
+    if not character then return end
+    
+    local rootPart = character:FindFirstChild("HumanoidRootPart")
+    if not rootPart then return end
+    
+    local currentTime = tick()
+    local currentPosition = rootPart.Position
+    
+    if lastPlayerPosition and (currentTime - lastVelocityUpdate) > 0.05 then
+        local deltaTime = currentTime - lastVelocityUpdate
+        local deltaPosition = currentPosition - lastPlayerPosition
+        local newVelocity = deltaPosition / deltaTime
+        
+        -- Smooth the velocity to reduce jitter
+        playerVelocity = playerVelocity:lerp(newVelocity, VELOCITY_SMOOTHING)
+        
+        lastVelocityUpdate = currentTime
+    end
+    
+    lastPlayerPosition = currentPosition
+end
+
+-- Function to predict future position based on current velocity
+local function getPredictedPosition(currentPos, velocity, predictionTime)
+    return currentPos + (velocity * predictionTime)
+end
+
+-- Function to get compensated goal direction accounting for movement
+local function getCompensatedGoalDirection(goal)
+    local character = LocalPlayer.Character
+    if not character then return nil end
+    
+    local rootPart = character:FindFirstChild("HumanoidRootPart")
+    if not rootPart then return nil end
+    
+    -- Update velocity
+    updatePlayerVelocity()
+    
+    -- Get current positions
+    local currentPlayerPos = rootPart.Position
+    local goalPos = goal.Position
+    
+    -- Predict where the player will be when the shot is taken
+    local predictedPlayerPos = getPredictedPosition(currentPlayerPos, playerVelocity, MOVEMENT_PREDICTION_TIME)
+    
+    -- Calculate direction from predicted position to goal
+    local compensatedDirection = Vector3.new(
+        goalPos.X - predictedPlayerPos.X,
+        0, -- Keep horizontal for initial lock
+        goalPos.Z - predictedPlayerPos.Z
+    ).Unit
+    
+    return compensatedDirection
+end
+
+-- Function to simulate key press using VirtualInputManager
+local function simulateKeyPress(keyCode)
+    -- Simulate key press
+    VirtualInputManager:SendKeyEvent(true, keyCode, false, game)
+    
+    -- Wait for a short moment to simulate key being held down
+    task.wait(0.1)
+    
+    -- Simulate key release
+    VirtualInputManager:SendKeyEvent(false, keyCode, false, game)
+    
+    print("Pressed shoot key using VirtualInputManager")
+end
+
+-- Function to update goal cache (performance optimization)
+local function updateGoalCache()
+    local currentTime = tick()
+    if currentTime - lastGoalCacheUpdate < GOAL_CACHE_DURATION then
+        return -- Use cached goals
+    end
+    
+    goalCache = {}
+    lastGoalCacheUpdate = currentTime
+    
+    -- First check workspace children (faster)
+    for _, part in pairs(workspace:GetChildren()) do
+        if part.Name == "Goal" and part:IsA("BasePart") then
+            table.insert(goalCache, part)
+        end
+    end
+    
+    -- Only search descendants if no goals found in children
+    if #goalCache == 0 then
+        for _, part in pairs(workspace:GetDescendants()) do
+            if part.Name == "Goal" and part:IsA("BasePart") then
+                table.insert(goalCache, part)
+            end
+        end
+    end
+end
+
+-- Function to find the nearest goal (optimized with caching)
+local function findNearestGoal()
+    local character = LocalPlayer.Character
+    if not character then return nil end
+    
+    local rootPart = character:FindFirstChild("HumanoidRootPart")
+    if not rootPart then return nil end
+    
+    -- Update goal cache if needed
+    updateGoalCache()
+    
+    local nearestGoal = nil
+    local nearestDistance = MAX_GOAL_DISTANCE
+    
+    -- Search cached goals only
+    for _, part in pairs(goalCache) do
+        if part and part.Parent then -- Ensure part still exists
+            local distance = (rootPart.Position - part.Position).Magnitude
+            if distance < nearestDistance then
+                nearestGoal = part
+                nearestDistance = distance
+            end
+        end
+    end
+    
+    return nearestGoal
+end
+
+-- Function to safely restore camera
+local function restoreCamera()
+    if originalCFrame then
+        Camera.CFrame = originalCFrame
+    end
+    
+    -- Restore mouse position if needed
+    if originalMousePosition then
+        restoreMousePosition()
+    end
+    
+    isAdjusting = false
+end
+
+-- Function to lock onto goal then adjust camera angle upward (with movement compensation)
+local function lockAndAdjustCamera()
+    if isAdjusting then return end
+    isAdjusting = true
+    
+    -- Save original camera CFrame
+    originalCFrame = Camera.CFrame
+    
+    -- Check if shift lock is enabled, if not, center the mouse
+    if not isShiftLockEnabled() then
+        centerMouseOnScreen()
+    end
+    
+    -- Find nearest goal
+    local goal = findNearestGoal()
+    if goal then
+        -- Get character root part
+        local character = LocalPlayer.Character
+        if character then
+            local rootPart = character:FindFirstChild("HumanoidRootPart")
+            if rootPart then
+                -- Initialize velocity tracking
+                updatePlayerVelocity()
+                
+                -- Get compensated direction accounting for movement
+                local horizontalDirection = getCompensatedGoalDirection(goal)
+                if not horizontalDirection then
+                    adjustCameraAngleOnly()
+                    return
+                end
+                
+                -- Continuous tracking phase
+                if CONTINUOUS_TRACKING then
+                    local trackingStartTime = tick()
+                    
+                    -- Disconnect any existing tracking
+                    if trackingConnection then
+                        trackingConnection:Disconnect()
+                    end
+                    
+                    -- Start continuous tracking
+                    trackingConnection = RunService.Heartbeat:Connect(function()
+                        if not isAdjusting then
+                            trackingConnection:Disconnect()
+                            return
+                        end
+                        
+                        local currentTime = tick()
+                        if currentTime - trackingStartTime >= GOAL_LOCK_TIME then
+                            trackingConnection:Disconnect()
+                            return
+                        end
+                        
+                        -- Update direction with movement compensation
+                        local updatedDirection = getCompensatedGoalDirection(goal)
+                        if updatedDirection then
+                            -- Create a CFrame that faces the goal horizontally
+                            local goalLookCFrame = CFrame.lookAt(
+                                Camera.CFrame.Position,
+                                Camera.CFrame.Position + updatedDirection
+                            )
+                            
+                            -- Set camera to face the goal
+                            Camera.CFrame = goalLookCFrame
+                        end
+                    end)
+                else
+                    -- Single lock without continuous tracking
+                    local goalLookCFrame = CFrame.lookAt(
+                        Camera.CFrame.Position,
+                        Camera.CFrame.Position + horizontalDirection
+                    )
+                    Camera.CFrame = goalLookCFrame
+                end
+                
+                -- Set camera to the final arc position after lock time
+                task.delay(GOAL_LOCK_TIME, function()
+                    -- Disconnect tracking if still active
+                    if trackingConnection then
+                        trackingConnection:Disconnect()
+                    end
+                    
+                    -- Get final compensated direction
+                    local finalDirection = getCompensatedGoalDirection(goal)
+                    if finalDirection then
+                        -- Calculate the final arc angle from the compensated direction
+                        local upVector = Vector3.new(0, 1, 0)
+                        local finalLookVector = finalDirection * math.cos(degToRad(ARC_ANGLE)) + 
+                                                upVector * math.sin(degToRad(ARC_ANGLE))
+                        
+                        Camera.CFrame = CFrame.new(Camera.CFrame.Position, Camera.CFrame.Position + finalLookVector)
+                    end
+                    
+                    -- Simulate shooting after a brief delay
+                    task.spawn(function()
+                        task.wait(0.15) -- Slight delay for stability
+                        simulateKeyPress(SHOOT_KEY)
+                    end)
+                    
+                    -- Return camera to normal after a delay
+                    task.delay(RETURN_DELAY, function()
+                        restoreCamera()
+                    end)
+                end)
+            else
+                adjustCameraAngleOnly()
+            end
+        else
+            adjustCameraAngleOnly()
+        end
+    else
+        -- If no goal found, just adjust camera angle
+        adjustCameraAngleOnly()
+    end
+    
+    -- Failsafe: Ensure camera is restored after a maximum time
+    task.delay(GOAL_LOCK_TIME + RETURN_DELAY + 0.8, function()
+        if isAdjusting then
+            if trackingConnection then
+                trackingConnection:Disconnect()
+            end
+            restoreCamera()
+        end
+    end)
+end
+
+-- Function to adjust camera angle upward only (no goal lock)
+local function adjustCameraAngleOnly()
+    -- Check if shift lock is enabled, if not, center the mouse
+    if not isShiftLockEnabled() then
+        centerMouseOnScreen()
+    end
+    
+    -- More direct approach to set a 60-degree upward angle
+    local currentLook = Camera.CFrame.LookVector
+    local upVector = Vector3.new(0, 1, 0)
+    
+    -- Project the look vector onto the horizontal plane
+    local horizontalLook = Vector3.new(currentLook.X, 0, currentLook.Z).Unit
+    
+    -- Create a new look vector that's 60 degrees up from horizontal
+    local newLookVector = horizontalLook * math.cos(degToRad(ARC_ANGLE)) + upVector * math.sin(degToRad(ARC_ANGLE))
+    
+    -- Create a new CFrame with the same position but looking in the new direction
+    Camera.CFrame = CFrame.new(Camera.CFrame.Position, Camera.CFrame.Position + newLookVector)
+    
+    -- Simulate shooting after a brief delay using VirtualInputManager
+    task.spawn(function()
+        task.wait(0.05) -- Changed from 0.15 to 0.05 seconds
+        simulateKeyPress(SHOOT_KEY)
+    end)
+    
+    -- Return camera to normal after a delay
+    task.delay(RETURN_DELAY, function()
+        restoreCamera()
+    end)
+end
+
+-- Function to detect player jumping
+local function setupJumpDetection()
+    local character = LocalPlayer.Character
+    if not character then return end
+    
+    local humanoid = character:FindFirstChildOfClass("Humanoid")
+    if not humanoid then return end
+    
+    -- Connect to StateChanged to detect jumping
+    humanoid.StateChanged:Connect(function(oldState, newState)
+        if not ENABLED then return end
+        
+        if newState == Enum.HumanoidStateType.Jumping and not jumpDetected then
+            if playerHasBall() then  -- Added check for ball possession
+                jumpDetected = true
+                lockAndAdjustCamera()
+                
+                -- Reset jump detection after a short delay
+                task.delay(0.5, function()
+                    jumpDetected = false
+                end)
+            end
+        end
+    end)
+end
+
+-- Setup manual trigger via keybind
+UserInputService.InputBegan:Connect(function(input, gameProcessed)
+    if gameProcessed then return end
+    if not ENABLED then return end
+    
+    if input.KeyCode == MANUAL_TRIGGER_KEY then
+        lockAndAdjustCamera()
+    end
+end)
+
+-- Setup character and handle respawning
+local function onCharacterAdded(character)
+    setupJumpDetection()
+end
+
+-- Connect to CharacterAdded event
+LocalPlayer.CharacterAdded:Connect(onCharacterAdded)
+
+-- Setup initial character if it exists
+if LocalPlayer.Character then
+    onCharacterAdded(LocalPlayer.Character)
+end
+
+-- Return API for external control
+return {
+    setEnabled = function(enabled)
+        ENABLED = enabled
+    end,
+    setArcAngle = function(angle)
+        ARC_ANGLE = angle
+    end,
+    setReturnDelay = function(delay)
+        RETURN_DELAY = delay
+    end,
+    setGoalLockTime = function(time)
+        GOAL_LOCK_TIME = time
+    end,
+    setMaxGoalDistance = function(distance)
+        MAX_GOAL_DISTANCE = distance
+    end,
+    setShootKey = function(key)
+        SHOOT_KEY = key
+    end,
+    setManualTriggerKey = function(keyCode)
+        MANUAL_TRIGGER_KEY = keyCode
+    end,
+    manualTrigger = function()
+        lockAndAdjustCamera()
+    end
+}

@@ -1,0 +1,56 @@
+local UserInputService = game:GetService("UserInputService")
+local VirtualInputManager = game:GetService("VirtualInputManager")
+local RunService = game:GetService("RunService")
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+local Camera = workspace.CurrentCamera
+
+-- Load shared power manager
+local SharedPowerManager = require(script.Parent.SharedPowerManager)
+
+-- Constants
+local TARGET_PITCH = math.rad(75)
+local TARGET_POWER = 75
+
+-- On J key press
+UserInputService.InputBegan:Connect(function(input, gameProcessed)
+    if gameProcessed then return end
+    if input.KeyCode == Enum.KeyCode.J then
+        -- Set camera to 85° up
+        if Camera.CameraType == Enum.CameraType.Custom then
+            local camCF = Camera.CFrame
+            local position = camCF.Position
+            local lookVec = camCF.LookVector
+            local yaw = math.atan2(lookVec.X, lookVec.Z)
+
+            local newLook = Vector3.new(
+                math.sin(yaw) * math.cos(TARGET_PITCH),
+                math.sin(TARGET_PITCH),
+                math.cos(yaw) * math.cos(TARGET_PITCH)
+            )
+
+            Camera.CFrame = CFrame.new(position, position + newLook)
+        end
+
+        -- Adjust power to 75 if needed using shared manager
+        task.delay(0.02, function()
+            local currentPower = SharedPowerManager.getCurrentPower()
+            if currentPower ~= TARGET_POWER then
+                SharedPowerManager.requestPowerAdjustment(TARGET_POWER, SharedPowerManager.RequestType.SELF_PASS, function(success, message)
+                    if success then
+                        print("AutoSelfpass: Power adjusted to " .. TARGET_POWER)
+                    else
+                        print("AutoSelfpass: Power adjustment failed - " .. message)
+                    end
+                end)
+            end
+        end)
+
+        -- Simulate pressing Z
+        task.delay(0.05, function()
+            VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.Z, false, game)
+            task.wait(0.02)
+            VirtualInputManager:SendKeyEvent(false, Enum.KeyCode.Z, false, game)
+        end)
+    end
+end)
